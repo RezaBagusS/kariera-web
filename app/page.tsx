@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, X, ArrowRight, Lock, Mail, MessageSquare } from "lucide-react";
 
 type OutputTab = "ats" | "cv" | "cover" | "interview";
@@ -11,12 +11,34 @@ interface CheckoutPackage {
   name: string;
   price: string;
   credits: number;
+  perUnit: string;
+  badge?: string;
 }
 
 const PACKAGES: CheckoutPackage[] = [
-  { id: "pejuang", name: "Paket Pejuang", price: "Rp10.000", credits: 5 },
-  { id: "ngebut", name: "Paket Ngebut", price: "Rp25.000", credits: 15 },
-  { id: "allin", name: "Paket All-In", price: "Rp49.000", credits: 40 },
+  {
+    id: "pejuang",
+    name: "Paket Pejuang",
+    price: "Rp15.000",
+    credits: 5,
+    perUnit: "Rp3.000 per analisis",
+  },
+  {
+    id: "ngebut",
+    name: "Paket Ngebut",
+    price: "Rp30.000",
+    credits: 12,
+    perUnit: "Rp2.500 per analisis",
+    badge: "PALING LARIS • HEMAT 17%",
+  },
+  {
+    id: "allin",
+    name: "Paket All-In",
+    price: "Rp70.000",
+    credits: 25,
+    perUnit: "Rp2.800 per analisis",
+    badge: "HEMAT 7%",
+  },
 ];
 
 function KarieraLogo({ className = "w-6 h-6" }: { className?: string }) {
@@ -61,6 +83,59 @@ export default function HomePage() {
 
   // Legal Modal
   const [legalModal, setLegalModal] = useState<LegalModal>(null);
+
+  // Payment Success Banner
+  const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<string | null>(
+    null
+  );
+
+  // Cek Kredit Modal
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [checkQuery, setCheckQuery] = useState("");
+  const [checkLoading, setCheckLoading] = useState(false);
+  const [checkResult, setCheckResult] = useState<{
+    credits: number;
+    email: string;
+  } | null>(null);
+  const [checkErr, setCheckErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get("payment") === "success" ||
+      params.get("resultCode") === "00"
+    ) {
+      setPaymentSuccessOrder(params.get("email") || "Anda");
+    }
+  }, []);
+
+  async function handleCheckCredits(e: React.FormEvent) {
+    e.preventDefault();
+    const q = checkQuery.trim();
+    if (!q) return;
+    setCheckLoading(true);
+    setCheckErr(null);
+    setCheckResult(null);
+    try {
+      const param = q.includes("@")
+        ? `email=${encodeURIComponent(q)}`
+        : `licenseKey=${encodeURIComponent(q)}`;
+      const res = await fetch(`/api/credits?${param}`);
+      const data = await res.json();
+      if (!res.ok) {
+        setCheckErr(data.message || "Akun tidak ditemukan.");
+      } else {
+        setCheckResult({
+          credits: data.remainingCredits,
+          email: data.email,
+        });
+      }
+    } catch {
+      setCheckErr("Terjadi kesalahan jaringan.");
+    } finally {
+      setCheckLoading(false);
+    }
+  }
 
   async function handleClaimFree(e: React.FormEvent) {
     e.preventDefault();
@@ -139,6 +214,16 @@ export default function HomePage() {
               FAQ
             </a>
             <button
+              onClick={() => {
+                setCheckOpen(true);
+                setCheckErr(null);
+                setCheckResult(null);
+              }}
+              className="hover:text-[#141413] cursor-pointer"
+            >
+              Cek Kredit
+            </button>
+            <button
               onClick={() => setClaimOpen(true)}
               className="px-3.5 py-1.5 rounded-md bg-[#1D4ED8] text-white text-xs font-medium hover:bg-[#1E40AF] transition-colors cursor-pointer"
             >
@@ -149,6 +234,24 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
+        {paymentSuccessOrder && (
+          <div className="bg-[#F0FDF4] border-b border-[#BBF7D0] text-[#166534] text-xs py-3 px-5">
+            <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
+              <span>
+                <strong>Pembayaran berhasil!</strong> Kredit telah ditambahkan ke
+                akun Anda ({paymentSuccessOrder}). Cek email untuk melihat License
+                Key &amp; saldo terbaru.
+              </span>
+              <button
+                onClick={() => setPaymentSuccessOrder(null)}
+                className="text-[#166534] hover:opacity-70 cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
         {/* 2. Hero Section */}
         <section className="py-10 md:py-12 border-b border-[#E5E5E0]">
           <div className="max-w-5xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -158,7 +261,7 @@ export default function HomePage() {
               </h1>
               <p className="text-base text-[#5C5C57] leading-relaxed max-w-xl">
                 Ekstensi Chrome yang membaca deskripsi lowongan langsung di
-                LinkedIn, JobStreet, atau Glints, lalu mencocokkannya dengan CV
+                LinkedIn, JobStreet, atau Talentics, lalu mencocokkannya dengan CV
                 Anda untuk menghasilkan skor ATS, revisi poin pengalaman,
                 cover letter, dan prediksi pertanyaan interview.
               </p>
@@ -178,7 +281,7 @@ export default function HomePage() {
                 </a>
               </div>
               <p className="text-xs text-[#5C5C57] pt-1">
-                Berfungsi di LinkedIn, JobStreet, dan Glints • Tanpa langganan
+                Berfungsi di LinkedIn, JobStreet, dan Talentics • Tanpa langganan
               </p>
             </div>
 
@@ -259,7 +362,7 @@ export default function HomePage() {
                   Platform yang Didukung
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {["LinkedIn Jobs", "JobStreet", "Glints"].map((p) => (
+                  {["LinkedIn Jobs", "JobStreet", "Talentics"].map((p) => (
                     <span
                       key={p}
                       className="font-mono-data text-xs px-2.5 py-1 rounded bg-[#FAF9F6] border border-[#E5E5E0] text-[#141413]"
@@ -310,7 +413,7 @@ export default function HomePage() {
                       4. Buka Lowongan &amp; Analisis
                     </div>
                     <p className="text-[#5C5C57]">
-                      Buka detail lowongan di LinkedIn, JobStreet, atau Glints,
+                      Buka detail lowongan di LinkedIn, JobStreet, atau Talentics,
                       lalu klik &ldquo;Analisis Lowongan&rdquo;.
                     </p>
                   </div>
@@ -358,7 +461,7 @@ export default function HomePage() {
                       <Check className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
                       <span>
                         Ekstrak deskripsi lowongan langsung dari halaman
-                        LinkedIn, JobStreet, atau Glints.
+                        LinkedIn, JobStreet, atau Talentics.
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
@@ -560,28 +663,36 @@ export default function HomePage() {
                 return (
                   <div
                     key={pkg.id}
-                    className={`bg-white rounded-lg p-6 flex flex-col justify-between ${
+                    className={`relative bg-white rounded-lg p-6 flex flex-col justify-between ${
                       isPopular
                         ? "border-2 border-[#141413]"
                         : "border border-[#E5E5E0]"
                     }`}
                   >
+                    {isPopular && pkg.badge && (
+                      <span className="font-mono-data text-[10px] font-semibold px-2.5 py-0.5 rounded bg-[#141413] text-white whitespace-nowrap absolute -top-2.5 left-1/2 -translate-x-1/2">
+                        {pkg.badge}
+                      </span>
+                    )}
                     <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-base font-semibold text-[#141413]">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <h3 className="text-base font-semibold text-[#141413] whitespace-nowrap">
                           {pkg.name}
                         </h3>
-                        {isPopular && (
-                          <span className="font-mono-data text-[10px] font-semibold px-2 py-0.5 rounded bg-[#141413] text-white">
-                            PALING LARIS
+                        {!isPopular && pkg.badge && (
+                          <span className="font-mono-data text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] whitespace-nowrap">
+                            {pkg.badge}
                           </span>
                         )}
                       </div>
                       <div className="font-mono-data text-2xl font-bold text-[#141413]">
-                        {pkg.price}
+                        {pkg.price}{" "}
+                        <span className="text-xs font-normal text-[#5C5C57]">
+                          / {pkg.credits} Kredit
+                        </span>
                       </div>
-                      <div className="text-xs text-[#5C5C57] mt-1">
-                        {pkg.credits} Kredit Analisis
+                      <div className="font-mono-data text-xs text-[#5C5C57] mt-1">
+                        {pkg.perUnit}
                       </div>
                     </div>
 
@@ -619,7 +730,7 @@ export default function HomePage() {
                 },
                 {
                   q: "Bagaimana cara menggunakan ekstensi ini?",
-                  a: "Klaim 2 kredit gratis untuk mendapatkan License Key melalui email. Pasang ekstensi Chrome, masukkan License Key, unggah CV Anda sekali saja, lalu buka halaman lowongan di LinkedIn, JobStreet, atau Glints.",
+                  a: "Klaim 2 kredit gratis untuk mendapatkan License Key melalui email. Pasang ekstensi Chrome, masukkan License Key, unggah CV Anda sekali saja, lalu buka halaman lowongan di LinkedIn, JobStreet, atau Talentics.",
                 },
                 {
                   q: "Apakah kredit memiliki masa berlaku?",
@@ -808,6 +919,55 @@ export default function HomePage() {
                 {checkoutLoading
                   ? "Membuat Tautan..."
                   : "Lanjut ke Pembayaran Duitku"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Cek Sisa Kredit */}
+      {checkOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E5E5E0] rounded-lg max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-[#141413]">
+                Cek Sisa Kredit
+              </h3>
+              <button
+                onClick={() => setCheckOpen(false)}
+                className="text-[#5C5C57] hover:text-[#141413] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCheckCredits} className="space-y-3">
+              <input
+                type="text"
+                required
+                placeholder="Masukkan Email atau License Key (JOB-XXXXX)"
+                value={checkQuery}
+                onChange={(e) => setCheckQuery(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-[#E5E5E0] rounded-md focus:outline-none focus:border-[#1D4ED8]"
+              />
+              {checkErr && (
+                <div className="text-xs px-3 py-2 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B]">
+                  {checkErr}
+                </div>
+              )}
+              {checkResult && (
+                <div className="bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] rounded-md p-3 text-xs space-y-1">
+                  <div>Akun: {checkResult.email}</div>
+                  <div className="font-mono-data text-base font-bold">
+                    Sisa Saldo: {checkResult.credits} Kredit
+                  </div>
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={checkLoading}
+                className="w-full py-2.5 rounded-md bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
+              >
+                {checkLoading ? "Mengecek..." : "Cek Saldo"}
               </button>
             </form>
           </div>

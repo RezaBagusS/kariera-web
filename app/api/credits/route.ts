@@ -1,29 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findUserByLicenseKey } from "@/lib/sheets";
+import { findUserByEmail, findUserByLicenseKey } from "@/lib/sheets";
 
 export async function GET(req: NextRequest) {
   try {
     const licenseKey = (
       req.nextUrl.searchParams.get("licenseKey") || ""
     ).trim();
+    const email = (req.nextUrl.searchParams.get("email") || "").trim();
 
-    if (!licenseKey) {
+    if (!licenseKey && !email) {
       return NextResponse.json(
-        { error: "MISSING_KEY", message: "License Key wajib diisi." },
+        {
+          error: "MISSING_PARAM",
+          message: "Masukkan Email atau License Key.",
+        },
         { status: 400 }
       );
     }
 
-    const user = await findUserByLicenseKey(licenseKey);
+    const user = licenseKey
+      ? await findUserByLicenseKey(licenseKey)
+      : await findUserByEmail(email);
+
     if (!user) {
       return NextResponse.json(
-        { error: "NOT_FOUND", message: "License Key tidak ditemukan." },
+        { error: "NOT_FOUND", message: "Akun tidak ditemukan." },
         { status: 404 }
       );
     }
 
     return NextResponse.json(
-      { remainingCredits: user.remainingCredits },
+      {
+        remainingCredits: user.remainingCredits,
+        licenseKey: user.licenseKey,
+        email: user.email,
+      },
       { status: 200 }
     );
   } catch (error) {

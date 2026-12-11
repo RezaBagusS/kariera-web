@@ -1,15 +1,18 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-const FROM_EMAIL =
-  process.env.RESEND_FROM_EMAIL || "Kariera.my.id <noreply@kariera.my.id>";
-
 export async function sendLicenseKeyEmail(params: {
   to: string;
   licenseKey: string;
   credits: number;
   isTopUp?: boolean;
 }): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing RESEND_API_KEY");
+  }
+  const resend = new Resend(apiKey);
+  const FROM_EMAIL =
+    process.env.RESEND_FROM_EMAIL || "Kariera.my.id <noreply@kariera.my.id>";
   const subject = params.isTopUp
     ? `[Kariera.my.id] Top Up Berhasil — Total ${params.credits} Kredit`
     : `[Kariera.my.id] License Key & 2 Kredit Gratis Anda`;

@@ -20,6 +20,11 @@ STRUKTUR OUTPUT WAJIB:
 ===SECTION:ATS_SCORE===
 **Skor Kecocokan ATS:** [Angka 0-100]/100
 
+### Estimasi Gaji Pasar & Saran Negosiasi HR
+- **Rata-rata Gaji Pasar:** [Rentang gaji bulanan/tahunan dalam IDR untuk posisi & level ini di Indonesia, sebutkan acuan sumber benchmark seperti Glassdoor / Glints / JobStreet / Levels.fyi]
+- **Saran Ajuan ke HR:** [Rentang gaji spesifik yang disarankan untuk diajukan pelamar berdasarkan pengalaman di CV dan skor kecocokan]
+- **Catatan:** [1-2 kalimat tips negosiasi atau konteks tambahan terkait kompensasi/tunjangan]
+
 ### Ringkasan Evaluasi
 Tulis 2-3 kalimat objektif mengapa skor tersebut diberikan.
 
@@ -33,9 +38,11 @@ Tulis 2-3 kalimat objektif mengapa skor tersebut diberikan.
 
 ===SECTION:CV_REWRITE===
 Pilih 3-5 kalimat pengalaman kerja/proyek/organisasi dari CV pelamar yang paling relevan, lalu tulis ulang menggunakan rumus Action Verb + Tugas + Dampak agar ramah ATS dan sesuai lowongan ini.
+WAJIB sertakan keterangan posisi/bagian CV tempat kalimat tersebut berada (misal: Pengalaman Kerja — Nama Perusahaan / Jabatan, atau Proyek — Nama Proyek) agar pelamar tahu persis bagian mana yang harus diperbaiki.
 
 Format:
-**1. Sebelum:** [Kutipan singkat dari CV asli]
+**1. Pada bagian detail pekerjaan/proyek saat Anda di [Nama Perusahaan/Proyek & Jabatan], perbaiki bagian berikut:**
+**Sebelum:** [Kutipan singkat dari CV asli]
 **Sesudah:** [Kalimat baru yang lebih tajam dan relevan]
 
 ===SECTION:COVER_LETTER===

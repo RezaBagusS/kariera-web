@@ -6,9 +6,9 @@ const PACKAGES: Record<
   string,
   { amount: number; credits: number; name: string }
 > = {
-  pejuang: { amount: 10000, credits: 5, name: "Paket Pejuang (5 Kredit)" },
-  ngebut: { amount: 25000, credits: 15, name: "Paket Ngebut (15 Kredit)" },
-  allin: { amount: 49000, credits: 40, name: "Paket All-In (40 Kredit)" },
+  pejuang: { amount: 15000, credits: 5, name: "Paket Pejuang (5 Kredit)" },
+  ngebut: { amount: 30000, credits: 12, name: "Paket Ngebut (12 Kredit)" },
+  allin: { amount: 70000, credits: 25, name: "Paket All-In (25 Kredit)" },
 };
 
 export async function POST(req: NextRequest) {
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       email,
       packageName: pkg.name,
       callbackUrl: `${appUrl}/api/duitku-callback`,
-      returnUrl: `${appUrl}/?payment=success&orderId=${orderId}`,
+      returnUrl: `${appUrl}/?payment=success&email=${encodeURIComponent(email)}`,
     });
 
     return NextResponse.json(
