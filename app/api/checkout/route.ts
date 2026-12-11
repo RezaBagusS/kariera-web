@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createTransaction } from "@/lib/sheets";
+import {
+  createTransaction,
+  findLatestPendingByEmail,
+  updateTransactionStatus,
+} from "@/lib/sheets";
 import { createDuitkuInvoice } from "@/lib/duitku";
 
 const PACKAGES: Record<
@@ -16,6 +20,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const email = (body.email || "").trim().toLowerCase();
     const packageId = (body.packageId || "").trim().toLowerCase();
+    const forceNew = Boolean(body.forceNew);
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
@@ -30,6 +35,30 @@ export async function POST(req: NextRequest) {
         { error: "INVALID_PACKAGE", message: "Paket kredit tidak ditemukan." },
         { status: 400 }
       );
+    }
+
+    const latestPending = await findLatestPendingByEmail(email);
+    if (latestPending) {
+      const createdTime = new Date(latestPending.createdAt).getTime();
+      const isExpired =
+        !isNaN(createdTime) && Date.now() - createdTime >= 60 * 60 * 1000;
+
+      if (isExpired || forceNew) {
+        await updateTransactionStatus(latestPending.rowIndex, "CLOSED");
+      } else {
+        return NextResponse.json(
+          {
+            error: "PENDING_EXISTS",
+            message: "Anda masih memiliki transaksi yang belum dibayar.",
+            pendingOrder: {
+              orderId: latestPending.orderId,
+              packageName: latestPending.packageName,
+              amount: latestPending.amount,
+            },
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const orderId = `INV-${Date.now()}`;

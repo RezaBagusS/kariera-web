@@ -123,3 +123,13 @@ export async function updateTransactionStatus(
 ): Promise<void> {
   await callAppsScript("updateTransactionStatus", { rowIndex, status });
 }
+
+export async function findLatestPendingByEmail(
+  email: string
+): Promise<TransactionRow | null> {
+  const res = await callAppsScript<{ transaction: TransactionRow | null }>(
+    "findLatestPendingByEmail",
+    { email }
+  );
+  return res.transaction;
+}

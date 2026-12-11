@@ -80,6 +80,11 @@ export default function HomePage() {
   const [checkoutEmail, setCheckoutEmail] = useState("");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutErr, setCheckoutErr] = useState<string | null>(null);
+  const [pendingOrder, setPendingOrder] = useState<{
+    orderId: string;
+    packageName: string;
+    amount: number;
+  } | null>(null);
 
   // Legal Modal
   const [legalModal, setLegalModal] = useState<LegalModal>(null);
@@ -101,10 +106,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (
-      params.get("payment") === "success" ||
-      params.get("resultCode") === "00"
-    ) {
+    if (params.get("resultCode") === "00") {
       setPaymentSuccessOrder(params.get("email") || "Anda");
     }
   }, []);
@@ -164,11 +166,11 @@ export default function HomePage() {
     }
   }
 
-  async function handleCheckout(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitCheckout(forceNew = false) {
     if (!selectedPkg) return;
     setCheckoutLoading(true);
     setCheckoutErr(null);
+    if (forceNew) setPendingOrder(null);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -176,10 +178,14 @@ export default function HomePage() {
         body: JSON.stringify({
           email: checkoutEmail,
           packageId: selectedPkg.id,
+          forceNew,
         }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (res.status === 409 && data.error === "PENDING_EXISTS") {
+        setPendingOrder(data.pendingOrder);
+        setCheckoutErr(data.message);
+      } else if (!res.ok) {
         setCheckoutErr(data.message || "Gagal membuat pembayaran.");
       } else if (data.paymentUrl) {
         window.location.href = data.paymentUrl;
@@ -189,6 +195,11 @@ export default function HomePage() {
     } finally {
       setCheckoutLoading(false);
     }
+  }
+
+  async function handleCheckout(e: React.FormEvent) {
+    e.preventDefault();
+    await submitCheckout(false);
   }
 
   return (
@@ -906,8 +917,22 @@ export default function HomePage() {
                 />
               </div>
               {checkoutErr && (
-                <div className="text-xs px-3 py-2 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B]">
-                  {checkoutErr}
+                <div className="text-xs px-3 py-2 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] space-y-2">
+                  <div>{checkoutErr}</div>
+                  {pendingOrder && (
+                    <div className="pt-1 border-t border-[#FECACA] flex items-center justify-between gap-2">
+                      <span className="font-mono-data">
+                        {pendingOrder.orderId} ({pendingOrder.packageName})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => submitCheckout(true)}
+                        className="underline font-semibold cursor-pointer"
+                      >
+                        Buat Transaksi Baru
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
               <button
