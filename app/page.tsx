@@ -84,6 +84,7 @@ export default function HomePage() {
     orderId: string;
     packageName: string;
     amount: number;
+    paymentUrl?: string;
   } | null>(null);
 
   // Legal Modal
@@ -924,13 +925,23 @@ export default function HomePage() {
                       <div className="font-mono-data text-[11px] text-[#7F1D1D]">
                         {pendingOrder.orderId} • {pendingOrder.packageName}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => submitCheckout(true)}
-                        className="w-full py-1.5 px-3 rounded bg-white border border-[#FECACA] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-                      >
-                        Buat Transaksi Baru
-                      </button>
+                      <div className="flex gap-2">
+                        {pendingOrder.paymentUrl && (
+                          <a
+                            href={pendingOrder.paymentUrl}
+                            className="flex-1 text-center py-1.5 px-3 rounded bg-[#1D4ED8] text-white font-semibold hover:bg-[#1E40AF] transition-colors"
+                          >
+                            Lanjutkan Pembayaran
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => submitCheckout(true)}
+                          className="flex-1 py-1.5 px-3 rounded bg-white border border-[#FECACA] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+                        >
+                          Buat Transaksi Baru
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

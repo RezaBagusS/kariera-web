@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
               orderId: latestPending.orderId,
               packageName: latestPending.packageName,
               amount: latestPending.amount,
+              paymentUrl: latestPending.paymentUrl,
             },
           },
           { status: 409 }
@@ -64,15 +65,6 @@ export async function POST(req: NextRequest) {
     const orderId = `INV-${Date.now()}`;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-    await createTransaction({
-      orderId,
-      email,
-      packageName: pkg.name,
-      creditsAdded: pkg.credits,
-      amount: pkg.amount,
-      status: "PENDING",
-    });
-
     const invoice = await createDuitkuInvoice({
       orderId,
       amount: pkg.amount,
@@ -80,6 +72,16 @@ export async function POST(req: NextRequest) {
       packageName: pkg.name,
       callbackUrl: `${appUrl}/api/duitku-callback`,
       returnUrl: `${appUrl}/?payment=success&email=${encodeURIComponent(email)}`,
+    });
+
+    await createTransaction({
+      orderId,
+      email,
+      packageName: pkg.name,
+      creditsAdded: pkg.credits,
+      amount: pkg.amount,
+      status: "PENDING",
+      paymentUrl: invoice.paymentUrl,
     });
 
     return NextResponse.json(

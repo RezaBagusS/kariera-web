@@ -19,6 +19,7 @@ export interface TransactionRow {
   amount: number;
   status: string;
   createdAt: string;
+  paymentUrl?: string;
 }
 
 async function callAppsScript<T>(
@@ -103,6 +104,7 @@ export async function createTransaction(params: {
   creditsAdded: number;
   amount: number;
   status: string;
+  paymentUrl?: string;
 }): Promise<void> {
   await callAppsScript("createTransaction", params);
 }
