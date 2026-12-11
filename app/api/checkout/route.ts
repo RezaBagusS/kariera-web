@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createTransaction,
@@ -22,7 +23,11 @@ export async function POST(req: NextRequest) {
     const packageId = (body.packageId || "").trim().toLowerCase();
     const forceNew = Boolean(body.forceNew);
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (
+      !email ||
+      /^[=+\-@]/.test(email) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
       return NextResponse.json(
         { error: "INVALID_EMAIL", message: "Format email tidak valid." },
         { status: 400 }
@@ -62,7 +67,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const orderId = `INV-${Date.now()}`;
+    const rand = crypto.randomBytes(2).toString("hex").toUpperCase();
+    const orderId = `INV-${Date.now()}-${rand}`;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     const invoice = await createDuitkuInvoice({

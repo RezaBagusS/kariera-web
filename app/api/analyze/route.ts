@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findUserByLicenseKey, updateUserCredits } from "@/lib/sheets";
+import { deductCreditAtomic, updateUserCredits } from "@/lib/sheets";
 import { createDeepSeekStream } from "@/lib/deepseek";
 
 export const runtime = "nodejs";
@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await findUserByLicenseKey(licenseKey);
-    if (!user || user.remainingCredits <= 0) {
+    const deduction = await deductCreditAtomic(licenseKey);
+    if (!deduction.ok || deduction.rowIndex === undefined || deduction.remainingCredits === undefined) {
       return NextResponse.json(
         {
           error: "INSUFFICIENT_CREDITS",
@@ -35,15 +35,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const newCredits = user.remainingCredits - 1;
-    await updateUserCredits(user.rowIndex, newCredits);
+    const newCredits = deduction.remainingCredits;
 
-    const stream = await createDeepSeekStream({
-      jobTitle: jobTitle || "Posisi Tidak Disebutkan",
-      companyName: companyName || "Perusahaan Tidak Disebutkan",
-      jobDescription,
-      cvText,
-    });
+    let stream: ReadableStream<Uint8Array>;
+    try {
+      stream = await createDeepSeekStream({
+        jobTitle: jobTitle || "Posisi Tidak Disebutkan",
+        companyName: companyName || "Perusahaan Tidak Disebutkan",
+        jobDescription,
+        cvText,
+      });
+    } catch (aiError) {
+      await updateUserCredits(deduction.rowIndex, newCredits + 1).catch(() => {});
+      throw aiError;
+    }
 
     return new NextResponse(stream, {
       status: 200,

@@ -19,6 +19,11 @@ export async function POST(req: NextRequest) {
     const signature = String(formData.get("signature") || "");
     const resultCode = String(formData.get("resultCode") || "");
 
+    const expectedMerchant = process.env.DUITKU_MERCHANT_CODE || "";
+    if (expectedMerchant && merchantCode !== expectedMerchant) {
+      return new NextResponse("Invalid merchant", { status: 400 });
+    }
+
     const isValid = verifyDuitkuCallbackSignature({
       merchantCode,
       amount,
@@ -37,6 +42,10 @@ export async function POST(req: NextRequest) {
 
     if (tx.status === "PAID") {
       return new NextResponse("OK", { status: 200 });
+    }
+
+    if (Number(amount) !== tx.amount) {
+      return new NextResponse("Amount mismatch", { status: 400 });
     }
 
     if (resultCode === "00") {

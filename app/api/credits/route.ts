@@ -32,7 +32,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         remainingCredits: user.remainingCredits,
-        licenseKey: user.licenseKey,
         email: user.email,
       },
       { status: 200 }

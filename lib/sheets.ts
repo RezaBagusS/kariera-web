@@ -1,3 +1,5 @@
+import crypto from "crypto";
+
 const APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 const APPS_SCRIPT_SECRET = process.env.GOOGLE_APPS_SCRIPT_SECRET;
 
@@ -57,9 +59,10 @@ async function callAppsScript<T>(
 
 export function generateLicenseKey(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(8);
   let suffix = "";
-  for (let i = 0; i < 5; i++) {
-    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  for (let i = 0; i < 8; i++) {
+    suffix += chars.charAt(bytes[i] % chars.length);
   }
   return `JOB-${suffix}`;
 }
@@ -95,6 +98,16 @@ export async function updateUserCredits(
   newCredits: number
 ): Promise<void> {
   await callAppsScript("updateUserCredits", { rowIndex, newCredits });
+}
+
+export async function deductCreditAtomic(
+  licenseKey: string
+): Promise<{ ok: boolean; rowIndex?: number; remainingCredits?: number }> {
+  return callAppsScript<{
+    ok: boolean;
+    rowIndex?: number;
+    remainingCredits?: number;
+  }>("deductCredit", { licenseKey });
 }
 
 export async function createTransaction(params: {
