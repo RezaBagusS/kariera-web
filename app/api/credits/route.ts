@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findUserByEmail, findUserByLicenseKey } from "@/lib/sheets";
+import { canonicalizeEmail } from "@/lib/email";
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
 
     const user = licenseKey
       ? await findUserByLicenseKey(licenseKey)
-      : await findUserByEmail(email);
+      : await findUserByEmail(canonicalizeEmail(email));
 
     if (!user) {
       return NextResponse.json(

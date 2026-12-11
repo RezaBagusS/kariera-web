@@ -5,6 +5,7 @@ import {
   generateLicenseKey,
 } from "@/lib/sheets";
 import { sendLicenseKeyEmail } from "@/lib/resend";
+import { canonicalizeEmail, isValidEmail } from "@/lib/email";
 
 const DISPOSABLE_DOMAINS = new Set([
   "mailinator.com",
@@ -32,22 +33,6 @@ function isRateLimited(ip: string): boolean {
   if (entry.count >= 5) return true;
   entry.count += 1;
   return false;
-}
-
-function canonicalizeEmail(raw: string): string {
-  const lower = raw.trim().toLowerCase();
-  const [local, domain] = lower.split("@");
-  if (!local || !domain) return lower;
-  if (domain === "gmail.com" || domain === "googlemail.com") {
-    const cleanLocal = local.split("+")[0].replace(/\./g, "");
-    return `${cleanLocal}@gmail.com`;
-  }
-  return lower;
-}
-
-function isValidEmail(email: string): boolean {
-  if (/^[=+\-@]/.test(email)) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 export async function POST(req: NextRequest) {

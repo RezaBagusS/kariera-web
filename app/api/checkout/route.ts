@@ -6,6 +6,21 @@ import {
   updateTransactionStatus,
 } from "@/lib/sheets";
 import { createDuitkuInvoice } from "@/lib/duitku";
+import { canonicalizeEmail, isValidEmail } from "@/lib/email";
+
+const checkoutRateLimit = new Map<string, { count: number; resetAt: number }>();
+
+function isCheckoutRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = checkoutRateLimit.get(ip);
+  if (!entry || now > entry.resetAt) {
+    checkoutRateLimit.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    return false;
+  }
+  if (entry.count >= 10) return true;
+  entry.count += 1;
+  return false;
+}
 
 const PACKAGES: Record<
   string,
@@ -18,21 +33,31 @@ const PACKAGES: Record<
 
 export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (isCheckoutRateLimited(ip)) {
+      return NextResponse.json(
+        {
+          error: "RATE_LIMITED",
+          message: "Terlalu banyak permintaan checkout. Coba lagi nanti.",
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
-    const email = (body.email || "").trim().toLowerCase();
+    const rawEmail = (body.email || "").trim().toLowerCase();
     const packageId = (body.packageId || "").trim().toLowerCase();
     const forceNew = Boolean(body.forceNew);
 
-    if (
-      !email ||
-      /^[=+\-@]/.test(email) ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
+    if (!rawEmail || !isValidEmail(rawEmail)) {
       return NextResponse.json(
         { error: "INVALID_EMAIL", message: "Format email tidak valid." },
         { status: 400 }
       );
     }
+
+    const email = canonicalizeEmail(rawEmail);
 
     const pkg = PACKAGES[packageId];
     if (!pkg) {
