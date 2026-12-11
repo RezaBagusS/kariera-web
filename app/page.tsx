@@ -917,17 +917,17 @@ export default function HomePage() {
                 />
               </div>
               {checkoutErr && (
-                <div className="text-xs px-3 py-2 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] space-y-2">
+                <div className="text-xs px-3 py-2.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] space-y-2">
                   <div>{checkoutErr}</div>
                   {pendingOrder && (
-                    <div className="pt-1 border-t border-[#FECACA] flex items-center justify-between gap-2">
-                      <span className="font-mono-data">
-                        {pendingOrder.orderId} ({pendingOrder.packageName})
-                      </span>
+                    <div className="pt-2 border-t border-[#FECACA] space-y-2">
+                      <div className="font-mono-data text-[11px] text-[#7F1D1D]">
+                        {pendingOrder.orderId} • {pendingOrder.packageName}
+                      </div>
                       <button
                         type="button"
                         onClick={() => submitCheckout(true)}
-                        className="underline font-semibold cursor-pointer"
+                        className="w-full py-1.5 px-3 rounded bg-white border border-[#FECACA] text-[#991B1B] font-semibold hover:bg-[#FEF2F2] transition-colors cursor-pointer"
                       >
                         Buat Transaksi Baru
                       </button>
